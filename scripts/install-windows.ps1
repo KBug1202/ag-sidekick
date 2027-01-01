@@ -6,6 +6,7 @@ Set-Location $RepoRoot
 
 Write-Host "[ag-sidekick] Building Pure-Rust release binaries..."
 cargo build --release --workspace
+if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit code $LASTEXITCODE)" }
 
 $PluginBin = Join-Path $RepoRoot "plugin\bin"
 $InstallBin = Join-Path $env:LOCALAPPDATA "ag-sidekick\bin"
@@ -20,7 +21,8 @@ foreach ($bin in @("ag-sidekick.exe", "ag-sidekick-hook.exe")) {
 
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not $userPath) { $userPath = "" }
-$parts = $userPath -split ";" | Where-Object { $_.Trim() -ne "" }
+# @() keeps a single-entry PATH an array; otherwise "+" below would glue two paths together.
+$parts = @($userPath -split ";" | Where-Object { $_.Trim() -ne "" })
 if ($parts -notcontains $InstallBin) {
     $newPath = ($parts + $InstallBin) -join ";"
     [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
